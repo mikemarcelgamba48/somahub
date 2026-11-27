@@ -1,58 +1,22 @@
-const $ = (s) => document.querySelector(s);
-const toast = (message) => { const el=$("#toast"); el.textContent=message; el.classList.add("show"); clearTimeout(window.toastTimer); window.toastTimer=setTimeout(()=>el.classList.remove("show"),2600); };
-const authDialog=$("#authDialog");
-const openAuth=()=>{authDialog.showModal();};
-["#joinBtn","#heroJoin","#ctaJoin","#loginBtn"].forEach(id=>$(id).addEventListener("click",openAuth));
-$("#authForm").addEventListener("submit",e=>{
-  e.preventDefault();
-  const name=$("#studentName").value.trim();
-  if(!name) return;
-  const profile={name,school:$("#schoolName").value.trim()};
-  localStorage.setItem("somahub_profile",JSON.stringify(profile));
-  authDialog.close();
-  toast(`Welcome to SomaHub, ${name}! Your profile is saved on this device.`);
-});
-const questions=[
- {q:"Which is the largest lake in Africa by surface area?",a:["Lake Turkana","Lake Victoria","Lake Tanganyika","Lake Malawi"],correct:1,why:"Lake Victoria is Africa's largest lake by surface area."},
- {q:"What is the chemical symbol for water?",a:["CO₂","O₂","H₂O","NaCl"],correct:2,why:"Water is made of two hydrogen atoms and one oxygen atom: H₂O."},
- {q:"What is 15 × 4?",a:["45","50","60","65"],correct:2,why:"15 multiplied by 4 equals 60."},
- {q:"Which planet is known as the Red Planet?",a:["Venus","Mars","Jupiter","Mercury"],correct:1,why:"Mars appears reddish because of iron oxide on its surface."},
- {q:"Which organ pumps blood around the human body?",a:["Lungs","Brain","Liver","Heart"],correct:3,why:"The heart pumps blood through the circulatory system."}
-];
-let qIndex=0,score=0,selected=null,answered=false;
-const quizDialog=$("#quizDialog");
-function renderQuestion(){
- const q=questions[qIndex]; selected=null; answered=false;
- $("#quizStep").textContent=`QUESTION ${qIndex+1} OF ${questions.length}`;
- $("#quizPoints").textContent=`${score} POINTS`;
- $("#quizBar").style.width=`${qIndex/questions.length*100}%`;
- $("#questionText").textContent=q.q; $("#quizFeedback").textContent="";
- $("#nextQuestion").disabled=true; $("#nextQuestion").textContent="Check answer";
- $("#answerList").innerHTML="";
- q.a.forEach((answer,i)=>{
-   const b=document.createElement("button"); b.className="answer-btn"; b.textContent=String.fromCharCode(65+i)+".  "+answer;
-   b.addEventListener("click",()=>{if(answered)return;selected=i;document.querySelectorAll(".answer-btn").forEach(x=>x.classList.remove("chosen"));b.classList.add("chosen");$("#nextQuestion").disabled=false;$("#nextQuestion").textContent="Check answer";});
-   $("#answerList").appendChild(b);
- });
-}
-$("#startQuiz").addEventListener("click",()=>{qIndex=0;score=0;renderQuestion();quizDialog.showModal();});
-$("#closeQuiz").addEventListener("click",()=>quizDialog.close());
-$("#nextQuestion").addEventListener("click",()=>{
- if(selected===null)return;
- if(!answered){
-   answered=true;const q=questions[qIndex];const buttons=[...document.querySelectorAll(".answer-btn")];
-   buttons[q.correct].classList.add("correct");
-   if(selected===q.correct){score+=20;$("#quizFeedback").textContent="Correct! "+q.why;}
-   else {buttons[selected].classList.add("wrong");$("#quizFeedback").textContent="Not quite. "+q.why;}
-   $("#quizPoints").textContent=`${score} POINTS`;$("#quizBar").style.width=`${(qIndex+1)/questions.length*100}%`;
-   $("#nextQuestion").textContent=qIndex===questions.length-1?"See results":"Next question";
- } else {
-   qIndex++;
-   if(qIndex<questions.length)renderQuestion();
-   else {const old=Number(localStorage.getItem("somahub_points")||0);localStorage.setItem("somahub_points",String(old+score));$("#questionText").textContent="Challenge complete!";$("#answerList").innerHTML=`<div class="feature-card"><h3>${score} / 100 points</h3><p>${score>=80?"Excellent work. Keep that curiosity going!":score>=40?"Good effort. A little practice goes a long way.":"Thanks for giving it a try. Every attempt is progress."}</p></div>`;$("#quizFeedback").textContent="Your score is saved on this device only.";$("#quizStep").textContent="COMPLETED";$("#nextQuestion").textContent="Close";$("#nextQuestion").onclick=()=>quizDialog.close();$("#nextQuestion").disabled=false;}
- }
-});
-document.querySelectorAll(".subject-card").forEach(btn=>btn.addEventListener("click",()=>toast(`${btn.dataset.subject}: study materials are coming in the next build.`)));
-$("#menuBtn").addEventListener("click",()=>toast("Use the section links by scrolling down the page."));
-// Display a returning learner's name without collecting or exposing private details.
-try{const profile=JSON.parse(localStorage.getItem("somahub_profile")||"null");if(profile?.name){$(".preview-greeting").innerHTML=`Good to have you here, <b>${profile.name.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}.</b>`;}}catch{}
+const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('soma_'+k))??d}catch{return d}},set(k,v){localStorage.setItem('soma_'+k,JSON.stringify(v))}};
+let profile=store.get('profile',null),points=store.get('points',0),completed=store.get('completed',0),posts=store.get('posts',[]);
+const titles={home:'Your learning hub',learn:'Explore learning',community:'Student communities',quiz:'Daily knowledge check',opportunities:'Opportunities board',profile:'Your profile'};
+function showPage(name){$$('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+name));$$('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===name));$('#pageTitle').textContent=titles[name]||'SOMAHUB';window.scrollTo(0,0)}
+$$('[data-page]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));$$('[data-go]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.go)));
+function update(){let name=profile?.name||'S';$('#points').textContent='✦ '+points+' points';$('#homePoints').textContent=points;$('#quizCount').textContent=completed;$('#profileStatus').textContent=profile?.name?'Ready':'Set up';$('#avatarBtn').textContent=name[0].toUpperCase();$('#bigAvatar').textContent=name[0].toUpperCase();$('#displayName').value=profile?.name||'';$('#schoolName').value=profile?.school||'';$('#bio').value=profile?.bio||''}
+function renderFeed(){const feed=$('#feed');feed.innerHTML='';if(!posts.length){feed.innerHTML='<div class="panel"><p>No posts yet. Share a useful study tip or question to start the conversation.</p></div>';return}posts.slice().reverse().forEach((p,i)=>{const card=document.createElement('article');card.className='panel post';const head=document.createElement('div');head.className='post-head';const av=document.createElement('span');av.className='avatar';av.textContent=(p.author||'S')[0].toUpperCase();const info=document.createElement('div');const strong=document.createElement('b');strong.textContent=p.author||'Student';const small=document.createElement('small');small.textContent=' · '+p.community+' · '+p.date;info.append(strong,small);head.append(av,info);const body=document.createElement('p');body.className='post-content';body.textContent=p.text;const actions=document.createElement('div');actions.className='post-actions';const report=document.createElement('button');report.className='subtle';report.textContent='Report';report.onclick=()=>alert('Thanks. In this demo, reports are not sent to a moderation team.');const block=document.createElement('button');block.className='subtle';block.textContent='Hide post';block.onclick=()=>{posts=posts.filter((_,j)=>j!==posts.length-1-i);store.set('posts',posts);renderFeed()};actions.append(report,block);card.append(head,body,actions);feed.append(card)})}
+let currentCommunity='General';$('#postForm').addEventListener('submit',e=>{e.preventDefault();const text=$('#postText').value.trim();if(!text)return;posts.push({author:profile?.name||'Student',community:currentCommunity,text,date:new Date().toLocaleDateString()});store.set('posts',posts);$('#postText').value='';renderFeed()});
+$$('[data-community]').forEach(b=>b.addEventListener('click',()=>{currentCommunity=b.dataset.community;$('#postText').placeholder='Post in '+currentCommunity+'…';$('#postText').focus()}));
+const subjects=[['Mathematics','∑','Algebra, geometry, statistics and problem solving.',['Linear equations','Fractions and percentages','Geometry fundamentals','Statistics and probability']],['Biology','⌬','Cells, living systems and the environment.',['Cell structure','Human body systems','Ecology and ecosystems','Genetics basics']],['Chemistry','⚗','Matter, reactions and practical science.',['Atoms and elements','Chemical equations','Acids and bases','Rates of reaction']],['Physics','ϟ','Forces, energy, waves and electricity.',['Motion and graphs','Forces and pressure','Energy transfer','Simple circuits']],['English','文','Reading, writing, grammar and communication.',['Comprehension skills','Essay structure','Grammar practice','Vocabulary building']],['Geography','⌖','People, places, climate and the physical world.',['Map reading','Weather and climate','Population patterns','Natural resources']]];
+$('#subjects').innerHTML=subjects.map((s,i)=>`<button class="panel subject-card" data-subject="${i}"><span>${s[1]}</span><h3>${s[0]}</h3><p>${s[2]}</p><small class="muted">View study topics →</small></button>`).join('');
+$$('[data-subject]').forEach(b=>b.addEventListener('click',()=>{const s=subjects[+b.dataset.subject];$('#lessonPanel').innerHTML=`<h3>${s[0]} study topics</h3><p>${s[2]}</p><ul>${s[3].map(t=>`<li>${t}</li>`).join('')}</ul><p class="muted">Use these as revision prompts. Check your class notes and trusted textbooks for full explanations.</p>`}));
+const questions=[{q:'What is 15% of 200?',a:['15','20','30','35'],c:2,e:'15% × 200 = 30.'},{q:'Which organelle is often called the powerhouse of the cell?',a:['Nucleus','Mitochondrion','Ribosome','Cell wall'],c:1,e:'Mitochondria release usable energy for the cell.'},{q:'What is the chemical symbol for sodium?',a:['So','S','Na','N'],c:2,e:'Sodium has the chemical symbol Na.'},{q:'Which word is a synonym for “rapid”?',a:['Slow','Swift','Quiet','Distant'],c:1,e:'Swift means fast or rapid.'},{q:'Which instrument is used to measure temperature?',a:['Barometer','Thermometer','Ammeter','Ruler'],c:1,e:'A thermometer measures temperature.'}];
+let qi=0,earned=0,answered=false;
+function loadQuestion(){const q=questions[qi];answered=false;$('#quizNumber').textContent=`QUESTION ${qi+1} / ${questions.length}`;$('#quizScore').textContent=earned+' points earned';$('#progressBar').style.width=((qi+1)/questions.length*100)+'%';$('#question').textContent=q.q;$('#feedback').textContent='';$('#nextQuestion').disabled=true;$('#nextQuestion').textContent=qi===questions.length-1?'Finish quiz':'Next question →';$('#answers').innerHTML='';q.a.forEach((a,i)=>{const b=document.createElement('button');b.className='answer';b.textContent=a;b.onclick=()=>{if(answered)return;answered=true;const ok=i===q.c;if(ok){earned+=10;b.classList.add('correct');$('#feedback').textContent='Correct! +10 points. '+q.e}else{$$('#answers .answer')[q.c].classList.add('correct');b.classList.add('wrong');$('#feedback').textContent='Not quite. '+q.e}$$('#answers .answer').forEach(x=>x.disabled=true);$('#nextQuestion').disabled=false};$('#answers').append(b)})}
+$('#nextQuestion').addEventListener('click',()=>{if(!answered)return;if(qi<questions.length-1){qi++;loadQuestion()}else{points+=earned;completed++;store.set('points',points);store.set('completed',completed);update();$('#question').textContent=`Quiz complete! You earned ${earned} points.`;$('#answers').innerHTML='';$('#feedback').textContent='Keep learning and come back for another challenge.';$('#nextQuestion').textContent='Try again';$('#nextQuestion').disabled=false;$('#nextQuestion').onclick=()=>{qi=0;earned=0;$('#nextQuestion').onclick=null;loadQuestion()}}});
+$('#profileForm').addEventListener('submit',e=>{e.preventDefault();profile={name:$('#displayName').value.trim(),school:$('#schoolName').value.trim(),bio:$('#bio').value.trim()};store.set('profile',profile);update();alert('Your local demo profile has been saved.')});
+$('#startForm').addEventListener('submit',e=>{e.preventDefault();profile={name:$('#startName').value.trim(),school:$('#startSchool').value.trim(),bio:''};store.set('profile',profile);$('#authModal').classList.remove('show');update()});
+$('#logout').addEventListener('click',()=>{if(confirm('Clear the local demo profile and sign out on this device?')){profile=null;store.set('profile',null);update();$('#authModal').classList.add('show')}});
+$('#avatarBtn').addEventListener('click',()=>showPage('profile'));
+renderFeed();update();loadQuestion();if(!profile)$('#authModal').classList.add('show');
