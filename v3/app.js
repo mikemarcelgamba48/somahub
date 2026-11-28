@@ -10,6 +10,154 @@ let reviewTab = "members";
 let currentUser = null;
 let assignedSchools = [];
 
+const quizBank = {
+  "lower-primary": {
+    mathematics: [
+      {q:"What is 4 + 3?",a:["6","7","8"],c:1},
+      {q:"Which number comes after 19?",a:["18","20","21"],c:1},
+      {q:"How many sides does a triangle have?",a:["2","3","4"],c:1}
+    ],
+    english: [
+      {q:"Which word names a person, place or thing?",a:["Noun","Verb","Adjective"],c:0},
+      {q:"Choose the opposite of 'hot'.",a:["Warm","Cold","Bright"],c:1},
+      {q:"Which is a complete sentence?",a:["The small dog","Birds can fly.","Under the table"],c:1}
+    ],
+    science: [
+      {q:"Which part of a plant usually absorbs water?",a:["Roots","Flower","Fruit"],c:0},
+      {q:"Which is a source of light?",a:["Stone","Sun","Soil"],c:1},
+      {q:"What do humans use to breathe?",a:["Lungs","Stomach","Bones"],c:0}
+    ],
+    general: [
+      {q:"What is the capital city of Kenya?",a:["Mombasa","Nairobi","Kisumu"],c:1},
+      {q:"How many days are in a week?",a:["5","6","7"],c:2},
+      {q:"Which animal is known as the king of the jungle?",a:["Lion","Goat","Rabbit"],c:0}
+    ]
+  },
+  "upper-primary": {
+    mathematics: [
+      {q:"What is 12 × 6?",a:["62","72","82"],c:1},
+      {q:"What is 3/4 of 20?",a:["10","15","18"],c:1},
+      {q:"A rectangle is 8 cm long and 3 cm wide. What is its area?",a:["11 cm²","22 cm²","24 cm²"],c:2}
+    ],
+    english: [
+      {q:"Choose the correctly spelt word.",a:["Necessary","Neccessary","Necesary"],c:0},
+      {q:"What is the past tense of 'teach'?",a:["Teached","Taught","Teaching"],c:1},
+      {q:"Which word is an adjective in 'The clever learner answered'?",a:["learner","answered","clever"],c:2}
+    ],
+    science: [
+      {q:"Which process do green plants use to make food?",a:["Photosynthesis","Digestion","Evaporation"],c:0},
+      {q:"What is the boiling point of pure water at sea level?",a:["50°C","100°C","150°C"],c:1},
+      {q:"Which organ pumps blood around the body?",a:["Lungs","Heart","Kidney"],c:1}
+    ],
+    general: [
+      {q:"Which ocean borders the Kenyan coast?",a:["Atlantic","Indian","Pacific"],c:1},
+      {q:"Which is the largest continent?",a:["Africa","Asia","Europe"],c:1},
+      {q:"What is the main role of county governments in Kenya?",a:["Local services","Printing currency","Managing the army"],c:0}
+    ]
+  },
+  junior: {
+    mathematics: [
+      {q:"Solve: 3x + 5 = 20.",a:["x = 3","x = 5","x = 8"],c:1},
+      {q:"What is 15% of 200?",a:["20","30","40"],c:1},
+      {q:"What is the sum of angles in a triangle?",a:["90°","180°","360°"],c:1}
+    ],
+    english: [
+      {q:"Which sentence uses the present perfect tense?",a:["She has finished her work.","She finished yesterday.","She is finishing now."],c:0},
+      {q:"What is a synonym for 'brief'?",a:["Lengthy","Concise","Unclear"],c:1},
+      {q:"Which punctuation mark ends a direct question?",a:["Full stop","Comma","Question mark"],c:2}
+    ],
+    science: [
+      {q:"Which particle has a negative electric charge?",a:["Proton","Electron","Neutron"],c:1},
+      {q:"What is the basic unit of life?",a:["Cell","Tissue","Organ"],c:0},
+      {q:"Which gas do plants absorb during photosynthesis?",a:["Oxygen","Nitrogen","Carbon dioxide"],c:2}
+    ],
+    general: [
+      {q:"Which arm of Kenya's national government makes laws?",a:["Judiciary","Legislature","Executive"],c:1},
+      {q:"What is the process of water vapour cooling into liquid called?",a:["Condensation","Melting","Freezing"],c:0},
+      {q:"Which instrument measures atmospheric pressure?",a:["Thermometer","Barometer","Ammeter"],c:1}
+    ]
+  },
+  senior: {
+    mathematics: [
+      {q:"Differentiate y = x² with respect to x.",a:["x","2x","2"],c:1},
+      {q:"What is the probability of getting a head on a fair coin toss?",a:["1/4","1/2","1"],c:1},
+      {q:"Solve x² − 9 = 0.",a:["x = 3 only","x = ±3","x = ±9"],c:1}
+    ],
+    english: [
+      {q:"A comparison using 'like' or 'as' is called what?",a:["Metaphor","Simile","Irony"],c:1},
+      {q:"Which word means 'to make less severe'?",a:["Aggravate","Alleviate","Accelerate"],c:1},
+      {q:"What is the main purpose of a thesis statement?",a:["State the central argument","List every source","Provide a title"],c:0}
+    ],
+    science: [
+      {q:"What is the SI unit of force?",a:["Joule","Newton","Watt"],c:1},
+      {q:"Which molecule carries hereditary information?",a:["DNA","Glucose","Water"],c:0},
+      {q:"In a series circuit, what is the same through each component?",a:["Voltage","Current","Resistance"],c:1}
+    ],
+    general: [
+      {q:"Which Kenyan institution conducts national population censuses?",a:["KNBS","KRA","IEBC"],c:0},
+      {q:"What does GDP measure?",a:["Total value of final goods and services produced","Government tax only","Exports only"],c:0},
+      {q:"Which is a renewable energy source?",a:["Coal","Wind","Petroleum"],c:1}
+    ]
+  },
+  forms: {
+    mathematics: [
+      {q:"Factorise x² − 5x + 6.",a:["(x−2)(x−3)","(x+2)(x+3)","(x−1)(x−6)"],c:0},
+      {q:"If sin θ = 1/2 and θ is acute, θ is:",a:["30°","45°","60°"],c:0},
+      {q:"Find the gradient between (1,2) and (3,6).",a:["1","2","3"],c:1}
+    ],
+    english: [
+      {q:"A word that modifies a verb is an:",a:["Adjective","Adverb","Pronoun"],c:1},
+      {q:"Which figure of speech gives human qualities to non-human things?",a:["Personification","Hyperbole","Alliteration"],c:0},
+      {q:"What is the function of a conjunction?",a:["Join words or clauses","Show possession","Name an action"],c:0}
+    ],
+    science: [
+      {q:"Which law states that current is proportional to voltage at constant temperature?",a:["Newton's law","Ohm's law","Boyle's law"],c:1},
+      {q:"What is the pH of a neutral solution at 25°C?",a:["0","7","14"],c:1},
+      {q:"Which blood cells help defend the body against infection?",a:["Red blood cells","White blood cells","Platelets"],c:1}
+    ],
+    general: [
+      {q:"Which body is responsible for interpreting the Constitution in Kenya?",a:["The Judiciary","The Cabinet","County Assembly"],c:0},
+      {q:"What is inflation?",a:["A general rise in prices","A fall in population","An increase in rainfall"],c:0},
+      {q:"Which treaty established the African Union's predecessor, the OAU?",a:["Treaty of Lagos","OAU Charter","Treaty of Rome"],c:1}
+    ]
+  }
+};
+let activeQuiz = [];
+function startDailyQuiz() {
+  const grade = $("quiz-grade").value, subject = $("quiz-subject").value;
+  activeQuiz = quizBank[grade][subject];
+  const area = $("quiz-area"); area.replaceChildren();
+  activeQuiz.forEach((item,index) => {
+    const card=document.createElement("article"); card.className="quiz-question";
+    const title=document.createElement("strong"); title.textContent=(index+1)+". "+item.q; card.append(title);
+    item.a.forEach((answer,choice) => {
+      const label=document.createElement("label"); label.className="quiz-option";
+      const input=document.createElement("input"); input.type="radio"; input.name="quiz-"+index; input.value=String(choice); input.required=true;
+      const span=document.createElement("span"); span.textContent=answer; label.append(input,span); card.append(label);
+    });
+    area.append(card);
+  });
+  const submit=document.createElement("button"); submit.type="button"; submit.className="primary"; submit.textContent="Submit answers";
+  submit.addEventListener("click", gradeDailyQuiz); area.append(submit);
+  $("quiz-status").textContent="3 practice questions · "+$("quiz-grade").selectedOptions[0].textContent+" · "+$("quiz-subject").selectedOptions[0].textContent;
+}
+function gradeDailyQuiz() {
+  let score=0, unanswered=0;
+  activeQuiz.forEach((item,index) => {
+    const chosen=document.querySelector('input[name="quiz-'+index+'"]:checked');
+    if (!chosen) { unanswered++; return; }
+    if (Number(chosen.value)===item.c) score++;
+  });
+  if (unanswered) { $("quiz-status").textContent="Answer all 3 questions before submitting."; return; }
+  $("quiz-area").querySelectorAll("input").forEach(input=>input.disabled=true);
+  const result=document.createElement("div"); result.className="quiz-result";
+  result.textContent="Your score: "+score+" / "+activeQuiz.length+". "+(score===activeQuiz.length?"Excellent work!":score>=2?"Good effort — keep practising.":"Keep learning and try again tomorrow.");
+  $("quiz-area").append(result);
+  $("quiz-status").textContent="Quiz completed. Scores are shown on this device for this session only.";
+}
+$("start-quiz").addEventListener("click",startDailyQuiz);
+
+
 document.querySelectorAll("[data-mode]").forEach(button => button.addEventListener("click", () => {
   mode = button.dataset.mode;
   document.querySelectorAll("[data-mode]").forEach(b => b.classList.toggle("active", b === button));
