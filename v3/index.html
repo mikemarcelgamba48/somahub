@@ -25,6 +25,41 @@
     </section>
     <section id="app-view" class="hidden">
       <div class="welcome panel"><div><div class="eyebrow">YOUR LEARNING SPACE</div><h1 id="welcome-title">Welcome to SOMAHUB</h1><p class="muted">School communities are available only after membership approval.</p></div><button id="signout" class="quiet">Sign out</button></div>
+      <section id="learning-hub" class="panel learning-hub">
+        <div class="eyebrow">SOMAHUB LEARNING HUB</div>
+        <h2>Daily Quiz</h2>
+        <p class="muted">Practice across school levels. Choose your level and subject, answer the questions, and see your score.</p>
+        <div class="quiz-controls">
+          <label>Class / grade
+            <select id="quiz-grade">
+              <option value="lower-primary">Grade 1–3</option>
+              <option value="upper-primary">Grade 4–6</option>
+              <option value="junior">Grade 7–9</option>
+              <option value="senior">Senior School (Grade 10–12)</option>
+              <option value="forms">Secondary (Form 1–4)</option>
+            </select>
+          </label>
+          <label>Subject
+            <select id="quiz-subject">
+              <option value="mathematics">Mathematics</option>
+              <option value="english">English</option>
+              <option value="science">Science</option>
+              <option value="general">General knowledge</option>
+            </select>
+          </label>
+        </div>
+        <div class="quiz-actions"><button id="start-quiz" class="primary" type="button">Start today's quiz</button><span id="quiz-status" class="fine" aria-live="polite">A short practice set is ready.</span></div>
+        <div id="quiz-area" class="quiz-area" aria-live="polite"><p class="muted">Choose your level and subject, then start the quiz.</p></div>
+      </section>
+      <section id="learning-tools" class="panel learning-tools">
+        <div class="eyebrow">MORE LEARNING TOOLS</div><h2>Study tools</h2>
+        <div class="tool-grid">
+          <article class="tool-card"><strong>Study Notes</strong><p class="muted">Subject-based revision notes — coming soon.</p></article>
+          <article class="tool-card"><strong>Past Paper Practice</strong><p class="muted">Practice questions and worked answers — coming soon.</p></article>
+          <article class="tool-card"><strong>Study Timetable</strong><p class="muted">Plan your revision sessions — coming soon.</p></article>
+          <article class="tool-card"><strong>Learning Progress</strong><p class="muted">Your quiz history and progress tracking — coming soon.</p></article>
+        </div>
+      </section>
       <section id="national-school-directory" class="panel directory-panel">
         <div class="eyebrow">NATIONAL SCHOOL DIRECTORY</div>
         <h2>Search schools in Kenya</h2>
