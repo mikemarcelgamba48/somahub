@@ -152,7 +152,19 @@ function renderDirectory() {
   }
 }
 ["directory-search","directory-county","directory-level"].forEach(id => {
-  $(id).addEventListener(id === "directory-search" ? "input" : "change", renderDirectory);
+  const control = $(id);
+  if (control) {
+    control.addEventListener("input", renderDirectory);
+    control.addEventListener("change", renderDirectory);
+  }
+});
+const findMarandaButton = $("find-maranda");
+if (findMarandaButton) findMarandaButton.addEventListener("click", () => {
+  $("directory-search").value = "Maranda High";
+  $("directory-county").value = "";
+  $("directory-level").value = "";
+  renderDirectory();
+  $("directory-results").scrollIntoView({behavior:"smooth",block:"start"});
 });
 
 async function requestDirectorySchool(school) {
