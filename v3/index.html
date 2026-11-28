@@ -42,7 +42,7 @@
         <div class="review-tabs"><button class="tab active" data-review-tab="members">Membership requests</button><button class="tab" data-review-tab="reports">Content reports</button></div>
         <div id="reviewer-queue" aria-live="polite"><p class="muted">Choose a school to review its queue.</p></div>
       </section>
-      <section class="panel directory-panel">
+      <section id="national-school-directory" class="panel directory-panel">
         <div class="eyebrow">NATIONAL SCHOOL DIRECTORY</div>
         <h2>Find a school in Kenya</h2>
         <p class="muted">Browse imported reference entries. These are directory records, not verified SOMAHUB communities.</p><div class="directory-data-note"><strong>Data coverage</strong><p>Secondary: imported reference entries from a community-compiled directory. Primary: national name list not yet imported. Junior: national name list not yet available in the accessible census publication. The 2024 census publishes school counts by level, not a downloadable school-by-school register here. We will not create placeholder school names.</p></div>
@@ -56,7 +56,7 @@
         <div class="privacy-note"><strong>Your school suggestions</strong><div id="learner-school-request-status">Loading your requests…</div></div><p class="fine">Source: CodeAmani Labs, Kenya High Schools Directory v1.0.0 (May 2026). Community-compiled subset; not a complete Ministry register. <a href="https://github.com/codeAmani-Labs/kenyan-schools-org" target="_blank" rel="noopener noreferrer">View source and attribution</a>.</p>
       </section>
       <div class="columns">
-        <aside class="panel sidebar"><h2>Your school</h2><p class="muted">Choose your school and request to join its community.</p><label>School<select id="school-select"><option value="">Loading schools…</option></select></label><button id="join-school" class="primary">Request membership</button><p id="membership-status" class="notice"></p><div class="privacy-note">Your request stays private. A pending request does not unlock school posts.</div></aside>
+        <aside class="panel sidebar"><h2>Your school</h2><p class="muted">Choose your school and request to join its community.</p><label>School<select id="school-select"><option value="">Loading schools…</option></select></label><button id="join-school" class="primary">Request membership</button><a id="browse-directory-link" class="small-btn" href="#national-school-directory">Browse national school directory</a><p id="membership-status" class="notice"></p><div class="privacy-note">Your request stays private. A pending request does not unlock school posts.</div></aside>
         <section class="feed">
           <div id="composer" class="panel hidden"><h2>Share with your school</h2><form id="post-form"><label>Post<textarea id="post-body" rows="3" maxlength="2000" placeholder="Share a study tip or school update…" required></textarea></label><button class="primary">Publish post</button></form><p class="fine">Keep posts respectful. Do not share phone numbers, home addresses, passwords or private photos.</p></div>
           <div class="panel"><h2 id="feed-title">School community</h2><div id="feed-list"><p class="muted">Choose a school to see its community status.</p></div></div>
