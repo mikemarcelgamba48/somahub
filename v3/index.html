@@ -34,7 +34,7 @@
       <section id="platform-admin-panel" class="panel reviewer-panel hidden">
         <div class="eyebrow">PLATFORM OWNER ONLY</div><h2>School verification queue</h2>
         <p class="muted">Approve only after independently contacting the school using its official public website/contact details and confirming the representative's authority. Approval creates the school and assigns the applicant as its school reviewer.</p>
-        <div id="school-application-queue"><p class="muted">No pending applications loaded.</p></div>
+        <div id="school-application-queue"><p class="muted">No pending applications loaded.</p></div><h3>Learner school requests</h3><p class="fine">Review learner suggestions against official school records before adding a school.</p><div id="learner-school-request-queue"><p class="muted">No requests loaded.</p></div>
       </section>
       <section id="reviewer-panel" class="panel reviewer-panel hidden">
         <div class="reviewer-heading"><div><div class="eyebrow">TRUSTED SCHOOL REVIEWERS</div><h2>School safety desk</h2><p class="muted">Review membership requests and content reports for schools assigned to your account.</p></div><span class="reviewer-tag">Reviewer access</span></div>
@@ -53,7 +53,7 @@
         </div>
         <p id="directory-count" class="fine" aria-live="polite">Loading entries…</p>
         <div id="directory-results" class="directory-results" aria-live="polite"></div>
-        <p class="fine">Source: CodeAmani Labs, Kenya High Schools Directory v1.0.0 (May 2026). Community-compiled subset; not a complete Ministry register. <a href="https://github.com/codeAmani-Labs/kenyan-schools-org" target="_blank" rel="noopener noreferrer">View source and attribution</a>.</p>
+        <div class="privacy-note"><strong>Your school suggestions</strong><div id="learner-school-request-status">Loading your requests…</div></div><p class="fine">Source: CodeAmani Labs, Kenya High Schools Directory v1.0.0 (May 2026). Community-compiled subset; not a complete Ministry register. <a href="https://github.com/codeAmani-Labs/kenyan-schools-org" target="_blank" rel="noopener noreferrer">View source and attribution</a>.</p>
       </section>
       <div class="columns">
         <aside class="panel sidebar"><h2>Your school</h2><p class="muted">Choose your school and request to join its community.</p><label>School<select id="school-select"><option value="">Loading schools…</option></select></label><button id="join-school" class="primary">Request membership</button><p id="membership-status" class="notice"></p><div class="privacy-note">Your request stays private. A pending request does not unlock school posts.</div></aside>
