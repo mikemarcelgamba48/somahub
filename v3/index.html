@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#090711">
+  <meta name="description" content="SOMAHUB — a student learning and school community platform.">
+  <title>SOMAHUB — Learn. Connect. Grow.</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topbar"><a class="brand" href="./">SOMA<span>HUB</span><small>KENYA</small></a><div id="account-area"></div></header>
+  <main class="wrap">
+    <section id="auth-view" class="panel auth-panel">
+      <div class="eyebrow">KENYAN STUDENT COMMUNITY</div><h1>Learn together.<br><span>Grow together.</span></h1>
+      <p class="muted">A safer space for school communities, learning and helpful discussions.</p>
+      <div class="tabs"><button class="tab active" data-mode="login">Sign in</button><button class="tab" data-mode="signup">Create account</button></div>
+      <form id="auth-form">
+        <label>Email<input id="email" type="email" autocomplete="email" required maxlength="254"></label>
+        <label>Password<input id="password" type="password" autocomplete="current-password" required minlength="8"></label>
+        <label id="name-field" class="hidden">Display name<input id="display-name" maxlength="30" minlength="2" autocomplete="nickname"></label>
+        <button class="primary" type="submit" id="auth-submit">Sign in</button>
+      </form><p id="auth-message" class="notice" aria-live="polite"></p>
+      <p class="fine">Use a password you don't use elsewhere. Never share your password or private contact details in posts.</p>
+    </section>
+    <section id="app-view" class="hidden">
+      <div class="welcome panel"><div><div class="eyebrow">YOUR LEARNING SPACE</div><h1 id="welcome-title">Welcome to SOMAHUB</h1><p class="muted">School communities are available only after membership approval.</p></div><button id="signout" class="quiet">Sign out</button></div>
+      <div class="columns">
+        <aside class="panel sidebar"><h2>Your school</h2><p class="muted">Choose your school and request to join its community.</p><label>School<select id="school-select"><option value="">Loading schools…</option></select></label><button id="join-school" class="primary">Request membership</button><p id="membership-status" class="notice"></p><div class="privacy-note">Your request stays private. A pending request does not unlock school posts.</div></aside>
+        <section class="feed">
+          <div id="composer" class="panel hidden"><h2>Share with your school</h2><form id="post-form"><label>Post<textarea id="post-body" rows="3" maxlength="2000" placeholder="Share a study tip or school update…" required></textarea></label><button class="primary">Publish post</button></form><p class="fine">Keep posts respectful. Do not share phone numbers, home addresses, passwords or private photos.</p></div>
+          <div class="panel"><h2 id="feed-title">School community</h2><div id="feed-list"><p class="muted">Choose a school to see its community status.</p></div></div>
+        </section>
+      </div>
+    </section>
+    <footer> S O M A H U B <span>•</span> Built for learning and respectful school communities</footer>
+  </main>
+  <script type="module" src="./app.js"></script>
+</body></html>
