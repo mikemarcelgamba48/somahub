@@ -36,3 +36,6 @@ The v3 school directory is the general school finder. It no longer contains a Ma
 
 
 Dashboard assets were versioned on 2026-11-28 to ensure browsers fetch the latest school-directory interface.
+
+
+<!-- Deployment refresh: school directory search wording update -->
