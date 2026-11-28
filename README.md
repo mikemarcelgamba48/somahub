@@ -21,3 +21,7 @@ A mobile-friendly student learning and community prototype.
 This is a static front-end prototype. Profiles, posts and points are stored in the visitor's browser using localStorage. They are not shared with other users and are not secure online accounts. The report control is only a demonstration and does not contact moderators. Opportunity cards are examples, not verified listings.
 
 A production platform for school-age users needs a secure backend, authentication, database rules, moderation and reporting workflows, privacy controls, age-appropriate safeguards, and trusted review before launch. Do not collect sensitive student information or enable unrestricted public contact.
+
+
+## v3 deployment
+The v3 Supabase-backed app is maintained on the `v3-supabase` branch and is published under `/v3/`. The GitHub Pages workflow runs from `main` and assembles the v3 branch into the published site. Commit changes to `main` to trigger deployment; then check the Actions tab for a successful Pages run.
