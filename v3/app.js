@@ -72,10 +72,82 @@ async function showApp() {
   const {data:profile} = await supabase.from("profiles").select("display_name").eq("user_id",currentUser.id).maybeSingle();
   $("welcome-title").textContent = "Welcome, " + (profile?.display_name || "student");
   await loadSchools();
+  await loadDirectory();
   await loadMembership();
   await loadReviewerSchools();
   await loadPlatformAdminQueue();
 }
+
+
+let directoryRows = [];
+async function loadDirectory() {
+  const list = $("directory-results");
+  if (!list) return;
+  list.textContent = "Loading national directory…";
+  const {data,error} = await supabase.from("school_directory")
+    .select("id,name,county,level,source_year,is_verified,source_category")
+    .order("county").order("name").limit(2000);
+  if (error) {
+    list.textContent = "The directory could not be loaded. Please refresh and try again.";
+    return;
+  }
+  directoryRows = data || [];
+  const counties = [...new Set(directoryRows.map(row => row.county))].sort();
+  const countySelect = $("directory-county");
+  countySelect.innerHTML = '<option value="">All counties</option>';
+  for (const county of counties) {
+    const option = document.createElement("option");
+    option.value = county;
+    option.textContent = county;
+    countySelect.append(option);
+  }
+  renderDirectory();
+}
+function renderDirectory() {
+  const list = $("directory-results");
+  if (!list) return;
+  const query = $("directory-search").value.trim().toLowerCase();
+  const county = $("directory-county").value;
+  const level = $("directory-level").value;
+  const matches = directoryRows.filter(row =>
+    (!query || row.name.toLowerCase().includes(query) || row.county.toLowerCase().includes(query)) &&
+    (!county || row.county === county) &&
+    (!level || row.level === level)
+  );
+  list.replaceChildren();
+  const count = $("directory-count");
+  count.textContent = matches.length + " result" + (matches.length === 1 ? "" : "s") + " · " + directoryRows.length + " imported entries";
+  if (!matches.length) {
+    const empty = document.createElement("p");
+    empty.className = "muted";
+    empty.textContent = "No matching schools in the currently imported dataset.";
+    list.append(empty);
+    return;
+  }
+  for (const school of matches.slice(0,100)) {
+    const item = document.createElement("article");
+    item.className = "directory-item";
+    const name = document.createElement("strong");
+    name.textContent = school.name;
+    const meta = document.createElement("p");
+    meta.className = "muted";
+    meta.textContent = school.county + " · " + school.level + (school.source_category ? " · " + school.source_category : "");
+    const status = document.createElement("span");
+    status.className = "directory-status";
+    status.textContent = "Directory entry · not yet verified";
+    item.append(name,meta,status);
+    list.append(item);
+  }
+  if (matches.length > 100) {
+    const more = document.createElement("p");
+    more.className = "fine";
+    more.textContent = "Showing first 100 results. Refine your search to narrow the list.";
+    list.append(more);
+  }
+}
+["directory-search","directory-county","directory-level"].forEach(id => {
+  $(id).addEventListener(id === "directory-search" ? "input" : "change", renderDirectory);
+});
 
 async function loadSchools() {
   const select = $("school-select");
