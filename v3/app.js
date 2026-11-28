@@ -267,7 +267,17 @@ async function loadSchools() {
     option.textContent = school.name + (school.county ? " — " + school.county : "");
     select.append(option);
   }
-  if (!data?.length) $("membership-status").textContent = "No schools have been added yet. Please check back later.";
+  const joinButton = $("join-school");
+  const directoryLink = $("browse-directory-link");
+  if (!data?.length) {
+    joinButton.classList.add("hidden");
+    directoryLink.classList.remove("hidden");
+    $("membership-status").textContent = "There are no verified school communities to join yet. Browse the national directory to suggest your school for verification."; 
+  } else {
+    joinButton.classList.remove("hidden");
+    directoryLink.classList.add("hidden");
+    $("membership-status").textContent = data.length + " verified school communities available."; 
+  }
 }
 $("school-select").addEventListener("change", loadMembership);
 async function loadMembership() {
