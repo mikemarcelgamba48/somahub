@@ -25,6 +25,12 @@
     </section>
     <section id="app-view" class="hidden">
       <div class="welcome panel"><div><div class="eyebrow">YOUR LEARNING SPACE</div><h1 id="welcome-title">Welcome to SOMAHUB</h1><p class="muted">School communities are available only after membership approval.</p></div><button id="signout" class="quiet">Sign out</button></div>
+      <section id="reviewer-panel" class="panel reviewer-panel hidden">
+        <div class="reviewer-heading"><div><div class="eyebrow">TRUSTED SCHOOL REVIEWERS</div><h2>School safety desk</h2><p class="muted">Review membership requests and content reports for schools assigned to your account.</p></div><span class="reviewer-tag">Reviewer access</span></div>
+        <label>Assigned school<select id="reviewer-school-select"><option value="">Choose assigned school</option></select></label>
+        <div class="review-tabs"><button class="tab active" data-review-tab="members">Membership requests</button><button class="tab" data-review-tab="reports">Content reports</button></div>
+        <div id="reviewer-queue" aria-live="polite"><p class="muted">Choose a school to review its queue.</p></div>
+      </section>
       <div class="columns">
         <aside class="panel sidebar"><h2>Your school</h2><p class="muted">Choose your school and request to join its community.</p><label>School<select id="school-select"><option value="">Loading schools…</option></select></label><button id="join-school" class="primary">Request membership</button><p id="membership-status" class="notice"></p><div class="privacy-note">Your request stays private. A pending request does not unlock school posts.</div></aside>
         <section class="feed">
