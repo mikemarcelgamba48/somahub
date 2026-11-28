@@ -4,9 +4,11 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.95.0";
 const SUPABASE_URL = "https://koydkkjwuzrypnfexlor.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_SoirfjZgATZRFuozbhBfMA_xi3L6prj";
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
-const $ = (id) => document.getElementById(id);
+const $ = id => document.getElementById(id);
 let mode = "login";
+let reviewTab = "members";
 let currentUser = null;
+let assignedSchools = [];
 
 document.querySelectorAll("[data-mode]").forEach(button => button.addEventListener("click", () => {
   mode = button.dataset.mode;
@@ -16,107 +18,380 @@ document.querySelectorAll("[data-mode]").forEach(button => button.addEventListen
   $("auth-message").textContent = "";
 }));
 
+document.querySelectorAll("[data-review-tab]").forEach(button => button.addEventListener("click", async () => {
+  reviewTab = button.dataset.reviewTab;
+  document.querySelectorAll("[data-review-tab]").forEach(b => b.classList.toggle("active", b === button));
+  await loadReviewerQueue();
+}));
+
 $("auth-form").addEventListener("submit", async event => {
   event.preventDefault();
   const email = $("email").value.trim(), password = $("password").value;
-  $("auth-submit").disabled = true; $("auth-message").textContent = "Please wait…";
+  $("auth-submit").disabled = true;
+  $("auth-message").textContent = "Please wait…";
   try {
     if (mode === "signup") {
       const display_name = $("display-name").value.trim();
       if (display_name.length < 2) throw new Error("Enter a display name of at least 2 characters.");
       const {data,error} = await supabase.auth.signUp({email,password,options:{data:{display_name}}});
       if (error) throw error;
-      if (data.session) { currentUser=data.user; await saveProfile(display_name); await showApp(); }
-      else $("auth-message").textContent = "Account created. Check your email to confirm, then sign in.";
+      if (data.session) {
+        currentUser = data.user;
+        await saveProfile(display_name);
+        await showApp();
+      } else {
+        $("auth-message").textContent = "Account created. Check your email to confirm, then sign in.";
+      }
     } else {
       const {data,error} = await supabase.auth.signInWithPassword({email,password});
       if (error) throw error;
-      currentUser=data.user; await ensureProfile(); await showApp();
+      currentUser = data.user;
+      await ensureProfile();
+      await showApp();
     }
-  } catch(error) { $("auth-message").textContent=safeMessage(error.message); }
-  finally { $("auth-submit").disabled=false; }
+  } catch(error) {
+    $("auth-message").textContent = safeMessage(error.message);
+  } finally {
+    $("auth-submit").disabled = false;
+  }
 });
+
 async function saveProfile(display_name) {
-  const {error}=await supabase.from("profiles").upsert({user_id:currentUser.id,display_name},{onConflict:"user_id"});
-  if(error) throw error;
+  const {error} = await supabase.from("profiles").upsert({user_id:currentUser.id,display_name},{onConflict:"user_id"});
+  if (error) throw error;
 }
 async function ensureProfile() {
-  const {data,error}=await supabase.from("profiles").select("user_id").eq("user_id",currentUser.id).maybeSingle();
-  if(error) throw error;
-  if(!data) await saveProfile((currentUser.user_metadata?.display_name||currentUser.email?.split("@")[0]||"Student").slice(0,30));
+  const {data,error} = await supabase.from("profiles").select("user_id").eq("user_id",currentUser.id).maybeSingle();
+  if (error) throw error;
+  if (!data) await saveProfile((currentUser.user_metadata?.display_name || currentUser.email?.split("@")[0] || "Student").slice(0,30));
 }
 async function showApp() {
-  $("auth-view").classList.add("hidden"); $("app-view").classList.remove("hidden"); $("account-area").textContent="Signed in";
-  const {data:profile}=await supabase.from("profiles").select("display_name").eq("user_id",currentUser.id).maybeSingle();
-  $("welcome-title").textContent="Welcome, "+(profile?.display_name||"student");
-  await loadSchools(); await loadMembership();
+  $("auth-view").classList.add("hidden");
+  $("app-view").classList.remove("hidden");
+  $("account-area").textContent = "Signed in";
+  const {data:profile} = await supabase.from("profiles").select("display_name").eq("user_id",currentUser.id).maybeSingle();
+  $("welcome-title").textContent = "Welcome, " + (profile?.display_name || "student");
+  await loadSchools();
+  await loadMembership();
+  await loadReviewerSchools();
 }
 async function loadSchools() {
-  const select=$("school-select"); select.innerHTML='<option value="">Choose your school</option>';
-  const {data,error}=await supabase.from("schools").select("id,name,county").eq("is_active",true).order("name");
-  if(error) { $("membership-status").textContent="Could not load schools. Please try again later."; return; }
-  for(const school of data||[]) {
-    const option=document.createElement("option"); option.value=school.id;
-    option.textContent=school.name+(school.county?" — "+school.county:""); select.append(option);
+  const select = $("school-select");
+  select.innerHTML = '<option value="">Choose your school</option>';
+  const {data,error} = await supabase.from("schools").select("id,name,county").eq("is_active",true).order("name");
+  if (error) {
+    $("membership-status").textContent = "Could not load schools. Please try again later.";
+    return;
   }
-  if(!data?.length) $("membership-status").textContent="No schools have been added yet. Please check back later.";
+  for (const school of data || []) {
+    const option = document.createElement("option");
+    option.value = school.id;
+    option.textContent = school.name + (school.county ? " — " + school.county : "");
+    select.append(option);
+  }
+  if (!data?.length) $("membership-status").textContent = "No schools have been added yet. Please check back later.";
 }
-$("school-select").addEventListener("change",loadMembership);
+$("school-select").addEventListener("change", loadMembership);
 async function loadMembership() {
-  const schoolId=$("school-select").value;
-  $("composer").classList.add("hidden"); $("feed-title").textContent="School community";
-  $("feed-list").innerHTML='<p class="muted">Select a school to continue.</p>';
-  if(!schoolId||!currentUser) { $("membership-status").textContent=""; return; }
-  const {data,error}=await supabase.from("school_memberships").select("status").eq("school_id",schoolId).eq("user_id",currentUser.id).maybeSingle();
-  if(error) { $("membership-status").textContent="Unable to check membership."; return; }
-  if(data?.status==="approved") { $("membership-status").textContent="Membership approved."; $("composer").classList.remove("hidden"); await loadPosts(schoolId); }
-  else $("membership-status").textContent=data?.status==="pending"?"Your request is awaiting review.":data?.status==="rejected"?"Your request was not approved. Contact the school through its official channel.":"Request membership to access this school community.";
+  const schoolId = $("school-select").value;
+  $("composer").classList.add("hidden");
+  $("feed-title").textContent = "School community";
+  $("feed-list").innerHTML = '<p class="muted">Select a school to continue.</p>';
+  if (!schoolId || !currentUser) {
+    $("membership-status").textContent = "";
+    return;
+  }
+  const {data,error} = await supabase.from("school_memberships").select("status").eq("school_id",schoolId).eq("user_id",currentUser.id).maybeSingle();
+  if (error) {
+    $("membership-status").textContent = "Unable to check membership.";
+    return;
+  }
+  if (data?.status === "approved") {
+    $("membership-status").textContent = "Membership approved.";
+    $("composer").classList.remove("hidden");
+    await loadPosts(schoolId);
+  } else {
+    $("membership-status").textContent = data?.status === "pending" ? "Your request is awaiting review." : data?.status === "rejected" ? "Your request was not approved. Contact the school through its official channel." : "Request membership to access this school community.";
+  }
 }
-$("join-school").addEventListener("click",async()=>{
-  const school_id=$("school-select").value;
-  if(!school_id) { $("membership-status").textContent="Choose a school first."; return; }
-  $("join-school").disabled=true;
+$("join-school").addEventListener("click", async () => {
+  const school_id = $("school-select").value;
+  if (!school_id) {
+    $("membership-status").textContent = "Choose a school first.";
+    return;
+  }
+  $("join-school").disabled = true;
   try {
-    const {error}=await supabase.from("school_memberships").insert({school_id,user_id:currentUser.id});
-    if(error) throw error;
-    $("membership-status").textContent="Request submitted. It will remain pending until an authorized reviewer approves it.";
-  } catch(error) { $("membership-status").textContent=safeMessage(error.message); }
-  finally { $("join-school").disabled=false; }
-});
-async function loadPosts(schoolId) {
-  const {data,error}=await supabase.from("posts").select("id,body,created_at,author_id").eq("school_id",schoolId).order("created_at",{ascending:false}).limit(50);
-  if(error) { $("feed-list").textContent="Unable to load posts."; return; }
-  const ids=[...new Set((data||[]).map(p=>p.author_id))];
-  let profiles=[];
-  if(ids.length) {
-    const result=await supabase.from("profiles").select("user_id,display_name").in("user_id",ids);
-    if(!result.error) profiles=result.data||[];
+    const {error} = await supabase.from("school_memberships").insert({school_id,user_id:currentUser.id});
+    if (error?.code === "23505") {
+      $("membership-status").textContent = "A membership request already exists for this school.";
+    } else if (error) {
+      throw error;
+    } else {
+      $("membership-status").textContent = "Request submitted. It will remain pending until an authorized reviewer approves it.";
+      await loadReviewerQueue();
+    }
+  } catch(error) {
+    $("membership-status").textContent = safeMessage(error.message);
+  } finally {
+    $("join-school").disabled = false;
   }
-  const names=new Map(profiles.map(p=>[p.user_id,p.display_name]));
-  const list=$("feed-list"); list.replaceChildren();
-  if(!data?.length) { list.innerHTML='<div class="empty">No posts yet. Start with a helpful study tip or school update.</div>'; return; }
-  for(const post of data) {
-    const article=document.createElement("article"); article.className="post";
-    const meta=document.createElement("div"); meta.className="post-meta";
-    meta.textContent=(names.get(post.author_id)||"Student")+" · "+new Date(post.created_at).toLocaleString();
-    const body=document.createElement("div"); body.className="post-body"; body.textContent=post.body;
-    article.append(meta,body); list.append(article);
+});
+
+async function loadPosts(schoolId) {
+  const {data,error} = await supabase.from("posts").select("id,body,created_at,author_id").eq("school_id",schoolId).order("created_at",{ascending:false}).limit(50);
+  if (error) {
+    $("feed-list").textContent = "Unable to load posts.";
+    return;
+  }
+  const ids = [...new Set((data || []).map(p => p.author_id))];
+  let profiles = [];
+  if (ids.length) {
+    const result = await supabase.from("profiles").select("user_id,display_name").in("user_id",ids);
+    if (!result.error) profiles = result.data || [];
+  }
+  const names = new Map(profiles.map(p => [p.user_id,p.display_name]));
+  const list = $("feed-list");
+  list.replaceChildren();
+  if (!data?.length) {
+    list.innerHTML = '<div class="empty">No posts yet. Start with a helpful study tip or school update.</div>';
+    return;
+  }
+  for (const post of data) {
+    const article = document.createElement("article");
+    article.className = "post";
+    const meta = document.createElement("div");
+    meta.className = "post-meta";
+    meta.textContent = (names.get(post.author_id) || "Student") + " · " + new Date(post.created_at).toLocaleString();
+    const body = document.createElement("div");
+    body.className = "post-body";
+    body.textContent = post.body;
+    const report = document.createElement("button");
+    report.className = "small-btn";
+    report.textContent = "Report post";
+    report.addEventListener("click", () => reportPost(post.id));
+    article.append(meta,body,report);
+    list.append(article);
   }
 }
-$("post-form").addEventListener("submit",async event=>{
-  event.preventDefault(); const body=$("post-body").value.trim(),school_id=$("school-select").value;
-  if(!body||!school_id)return;
-  const button=event.submitter;if(button)button.disabled=true;
-  try { const {error}=await supabase.from("posts").insert({school_id,author_id:currentUser.id,body});if(error)throw error;$("post-body").value="";await loadPosts(school_id); }
-  catch(error){$("feed-list").textContent=safeMessage(error.message);}
-  finally{if(button)button.disabled=false;}
+async function reportPost(postId) {
+  const reason = prompt("Choose a reason: bullying, spam, unsafe_content, privacy, other");
+  if (!reason) return;
+  const allowed = ["bullying","spam","unsafe_content","privacy","other"];
+  if (!allowed.includes(reason.trim().toLowerCase())) {
+    alert("Please use one of the listed report reasons.");
+    return;
+  }
+  const details = prompt("Optional details (max 500 characters). Do not include private contact details.") || "";
+  const {error} = await supabase.from("reports").insert({
+    reporter_id:currentUser.id,post_id:postId,reason:reason.trim().toLowerCase(),details:details.slice(0,500)
+  });
+  if (error) alert(safeMessage(error.message));
+  else alert("Report submitted. An assigned school reviewer can assess it.");
+}
+$("post-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const body = $("post-body").value.trim(), school_id = $("school-select").value;
+  if (!body || !school_id) return;
+  const button = event.submitter;
+  if (button) button.disabled = true;
+  try {
+    const {error} = await supabase.from("posts").insert({school_id,author_id:currentUser.id,body});
+    if (error) throw error;
+    $("post-body").value = "";
+    await loadPosts(school_id);
+  } catch(error) {
+    $("feed-list").textContent = safeMessage(error.message);
+  } finally {
+    if (button) button.disabled = false;
+  }
 });
+
+async function loadReviewerSchools() {
+  const panel = $("reviewer-panel");
+  const {data:assignments,error} = await supabase.from("school_reviewers").select("school_id").eq("user_id",currentUser.id);
+  if (error || !assignments?.length) {
+    panel.classList.add("hidden");
+    assignedSchools = [];
+    return;
+  }
+  const ids = assignments.map(item => item.school_id);
+  const {data:schools,error:schoolError} = await supabase.from("schools").select("id,name").in("id",ids).order("name");
+  if (schoolError || !schools?.length) {
+    panel.classList.add("hidden");
+    return;
+  }
+  assignedSchools = schools;
+  const select = $("reviewer-school-select");
+  select.innerHTML = '<option value="">Choose assigned school</option>';
+  for (const school of schools) {
+    const option = document.createElement("option");
+    option.value = school.id;
+    option.textContent = school.name;
+    select.append(option);
+  }
+  panel.classList.remove("hidden");
+}
+$("reviewer-school-select").addEventListener("change",loadReviewerQueue);
+async function loadReviewerQueue() {
+  const schoolId = $("reviewer-school-select").value;
+  const queue = $("reviewer-queue");
+  queue.replaceChildren();
+  if (!schoolId) {
+    queue.innerHTML = '<p class="muted">Choose a school to review its queue.</p>';
+    return;
+  }
+  const loading = document.createElement("p");
+  loading.className = "muted";
+  loading.textContent = "Loading review queue…";
+  queue.append(loading);
+  if (reviewTab === "members") await renderMembershipQueue(schoolId,queue);
+  else await renderReportQueue(schoolId,queue);
+}
+async function renderMembershipQueue(schoolId,queue) {
+  const {data:requests,error} = await supabase.from("school_memberships")
+    .select("id,user_id,requested_at,status")
+    .eq("school_id",schoolId).eq("status","pending")
+    .order("requested_at",{ascending:true}).limit(50);
+  queue.replaceChildren();
+  if (error) {
+    queue.textContent = "Unable to load membership requests.";
+    return;
+  }
+  if (!requests?.length) {
+    queue.innerHTML = '<div class="empty">No pending membership requests.</div>';
+    return;
+  }
+  const userIds = [...new Set(requests.map(r => r.user_id))];
+  const {data:profiles} = await supabase.from("profiles").select("user_id,display_name").in("user_id",userIds);
+  const names = new Map((profiles || []).map(p => [p.user_id,p.display_name]));
+  for (const request of requests) {
+    const item = document.createElement("article");
+    item.className = "queue-item";
+    const title = document.createElement("div");
+    title.className = "queue-title";
+    title.textContent = names.get(request.user_id) || "Student account";
+    const meta = document.createElement("div");
+    meta.className = "queue-meta";
+    meta.textContent = "Requested " + new Date(request.requested_at).toLocaleString();
+    const actions = document.createElement("div");
+    actions.className = "queue-actions";
+    const approve = makeButton("Approve","small-btn approve",() => decideMembership(request.id,"approved"));
+    const reject = makeButton("Reject","small-btn reject",() => decideMembership(request.id,"rejected"));
+    actions.append(approve,reject);
+    item.append(title,meta,actions);
+    queue.append(item);
+  }
+}
+async function decideMembership(requestId,status) {
+  const note = prompt("Optional review note (max 300 characters). Do not enter sensitive personal information.") || "";
+  const {error} = await supabase.from("school_memberships").update({
+    status,reviewed_at:new Date().toISOString(),reviewed_by:currentUser.id,review_note:note.slice(0,300)
+  }).eq("id",requestId);
+  if (error) alert(safeMessage(error.message));
+  await loadReviewerQueue();
+  if ($("school-select").value) await loadMembership();
+}
+async function renderReportQueue(schoolId,queue) {
+  const {data:reports,error} = await supabase.from("reports")
+    .select("id,post_id,comment_id,reason,details,status,created_at,moderator_note")
+    .eq("school_id",schoolId).neq("status","resolved")
+    .order("created_at",{ascending:false}).limit(50);
+  queue.replaceChildren();
+  if (error) {
+    queue.textContent = "Unable to load content reports.";
+    return;
+  }
+  if (!reports?.length) {
+    queue.innerHTML = '<div class="empty">No unresolved content reports.</div>';
+    return;
+  }
+  for (const report of reports) {
+    const item = document.createElement("article");
+    item.className = "queue-item";
+    const title = document.createElement("div");
+    title.className = "queue-title";
+    title.textContent = "Report: " + report.reason.replaceAll("_"," ");
+    const meta = document.createElement("div");
+    meta.className = "queue-meta";
+    meta.textContent = report.status + " · " + new Date(report.created_at).toLocaleString();
+    const details = document.createElement("div");
+    details.className = "report-details";
+    details.textContent = report.details || "No additional details supplied.";
+    let targetText = "Reported content could not be loaded.";
+    if (report.post_id) {
+      const {data} = await supabase.from("posts").select("body,moderation_status").eq("id",report.post_id).maybeSingle();
+      if (data) targetText = "Post (" + data.moderation_status + "): " + data.body;
+    } else if (report.comment_id) {
+      const {data} = await supabase.from("comments").select("body,moderation_status").eq("id",report.comment_id).maybeSingle();
+      if (data) targetText = "Comment (" + data.moderation_status + "): " + data.body;
+    }
+    const target = document.createElement("div");
+    target.className = "report-details";
+    target.textContent = targetText;
+    const actions = document.createElement("div");
+    actions.className = "queue-actions";
+    actions.append(makeButton("Mark reviewing","small-btn",() => updateReport(report,"reviewing")));
+    actions.append(makeButton("Resolve report","small-btn approve",() => updateReport(report,"resolved")));
+    actions.append(makeButton("Hide reported content","small-btn hide-content",() => hideReportedContent(report)));
+    item.append(title,meta,details,target,actions);
+    queue.append(item);
+  }
+}
+async function updateReport(report,status) {
+  const note = prompt("Optional moderator note (max 500 characters). Do not include sensitive personal information.") || "";
+  const {error} = await supabase.from("reports").update({
+    status,reviewed_by:currentUser.id,reviewed_at:new Date().toISOString(),moderator_note:note.slice(0,500)
+  }).eq("id",report.id);
+  if (error) alert(safeMessage(error.message));
+  await loadReviewerQueue();
+}
+async function hideReportedContent(report) {
+  const confirmed = confirm("Hide this reported content from the school community?");
+  if (!confirmed) return;
+  const patch = {
+    moderation_status:"hidden",moderated_at:new Date().toISOString(),
+    moderated_by:currentUser.id,moderation_note:"Hidden after review of a student report."
+  };
+  const result = report.post_id
+    ? await supabase.from("posts").update(patch).eq("id",report.post_id)
+    : await supabase.from("comments").update(patch).eq("id",report.comment_id);
+  if (result.error) alert(safeMessage(result.error.message));
+  else alert("Content hidden from the school community.");
+  await loadReviewerQueue();
+  if ($("school-select").value) await loadMembership();
+}
+function makeButton(label,className,handler) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = className;
+  button.textContent = label;
+  button.addEventListener("click",async()=>{
+    button.disabled = true;
+    try { await handler(); }
+    finally { button.disabled = false; }
+  });
+  return button;
+}
 $("signout").addEventListener("click",async()=>{
-  await supabase.auth.signOut();currentUser=null;$("app-view").classList.add("hidden");$("auth-view").classList.remove("hidden");$("account-area").textContent="";
+  await supabase.auth.signOut();
+  currentUser=null;
+  $("app-view").classList.add("hidden");
+  $("auth-view").classList.remove("hidden");
+  $("account-area").textContent="";
 });
 supabase.auth.onAuthStateChange((_event,session)=>{
-  if(session?.user&&!currentUser){currentUser=session.user;showApp().catch(e=>$("membership-status").textContent=safeMessage(e.message));}
+  if (session?.user && !currentUser) {
+    currentUser=session.user;
+    showApp().catch(e=>$("membership-status").textContent=safeMessage(e.message));
+  }
 });
-const {data:{session}}=await supabase.auth.getSession();
-if(session?.user){currentUser=session.user;try{await ensureProfile();await showApp();}catch(error){$("auth-message").textContent=safeMessage(error.message);}}
-function safeMessage(message="Something went wrong."){return String(message).replace(/\s+/g," ").slice(0,220);}
+const {data:{session}} = await supabase.auth.getSession();
+if (session?.user) {
+  currentUser=session.user;
+  try { await ensureProfile(); await showApp(); }
+  catch(error) { $("auth-message").textContent=safeMessage(error.message); }
+}
+function safeMessage(message="Something went wrong.") {
+  return String(message).replace(/\s+/g," ").slice(0,220);
+}
