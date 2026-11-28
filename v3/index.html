@@ -25,29 +25,12 @@
     </section>
     <section id="app-view" class="hidden">
       <div class="welcome panel"><div><div class="eyebrow">YOUR LEARNING SPACE</div><h1 id="welcome-title">Welcome to SOMAHUB</h1><p class="muted">School communities are available only after membership approval.</p></div><button id="signout" class="quiet">Sign out</button></div>
-      <section class="panel school-apply-panel">
-        <div class="eyebrow">SCHOOL ONBOARDING</div>
-        <h2>Schools are being verified</h2>
-        <p class="muted">School registration is handled separately by authorized adult school representatives. Learners should choose their school below and request membership when it becomes available.</p>
-        <p class="fine">No active schools are listed yet. Please check back after a school has been independently verified.</p>
-      </section>
-      <section id="platform-admin-panel" class="panel reviewer-panel hidden">
-        <div class="eyebrow">PLATFORM OWNER ONLY</div><h2>School verification queue</h2>
-        <p class="muted">Approve only after independently contacting the school using its official public website/contact details and confirming the representative's authority. Approval creates the school and assigns the applicant as its school reviewer.</p>
-        <div id="school-application-queue"><p class="muted">No pending applications loaded.</p></div><h3>Learner school requests</h3><p class="fine">Review learner suggestions against official school records before adding a school.</p><div id="learner-school-request-queue"><p class="muted">No requests loaded.</p></div>
-      </section>
-      <section id="reviewer-panel" class="panel reviewer-panel hidden">
-        <div class="reviewer-heading"><div><div class="eyebrow">TRUSTED SCHOOL REVIEWERS</div><h2>School safety desk</h2><p class="muted">Review membership requests and content reports for schools assigned to your account.</p></div><span class="reviewer-tag">Reviewer access</span></div>
-        <label>Assigned school<select id="reviewer-school-select"><option value="">Choose assigned school</option></select></label>
-        <div class="review-tabs"><button class="tab active" data-review-tab="members">Membership requests</button><button class="tab" data-review-tab="reports">Content reports</button></div>
-        <div id="reviewer-queue" aria-live="polite"><p class="muted">Choose a school to review its queue.</p></div>
-      </section>
       <section id="national-school-directory" class="panel directory-panel">
         <div class="eyebrow">NATIONAL SCHOOL DIRECTORY</div>
         <h2>Find a school in Kenya</h2>
-        <p class="muted">Browse imported reference entries. These are directory records, not verified SOMAHUB communities.</p><div class="directory-data-note"><strong>Data coverage</strong><p>Secondary: imported reference entries from a community-compiled directory. Primary: national name list not yet imported. Junior: national name list not yet available in the accessible census publication. The 2024 census publishes school counts by level, not a downloadable school-by-school register here. We will not create placeholder school names.</p></div>
+        <p class="muted">Search schools across the currently imported national directory. Directory entries are suggestions, not verified SOMAHUB communities.</p><div class="directory-data-note"><strong>Data coverage</strong><p>Secondary: imported reference entries from a community-compiled directory. Primary: national name list not yet imported. Junior: national name list not yet available in the accessible census publication. The 2024 census publishes school counts by level, not a downloadable school-by-school register here. We will not create placeholder school names.</p></div>
         <div class="directory-filters">
-          <label>Search school or county<input id="directory-search" type="text" inputmode="search" autocomplete="off" placeholder="Type a school or county name"><button id="find-maranda" type="button" class="small-btn">Find Maranda High</button></label>
+          <label>Search school or county<input id="directory-search" type="search" inputmode="search" autocomplete="off" placeholder="Type any school or county name"></label>
           <label>County<select id="directory-county"><option value="">All counties</option></select></label>
           <label>Level<select id="directory-level"><option value="">All levels</option><option value="primary">Primary</option><option value="junior">Junior</option><option value="secondary">Secondary</option></select></label>
         </div>
@@ -55,8 +38,14 @@
         <div id="directory-results" class="directory-results" aria-live="polite"></div>
         <div class="privacy-note"><strong>Your school suggestions</strong><div id="learner-school-request-status">Loading your requests…</div></div><p class="fine">Source: CodeAmani Labs, Kenya High Schools Directory v1.0.0 (May 2026). Community-compiled subset; not a complete Ministry register. <a href="https://github.com/codeAmani-Labs/kenyan-schools-org" target="_blank" rel="noopener noreferrer">View source and attribution</a>.</p>
       </section>
+      <section class="panel school-apply-panel">
+        <div class="eyebrow">SCHOOL ONBOARDING</div>
+        <h2>School communities</h2>
+        <p class="muted">Only independently verified schools appear in this join list. Learners can suggest a missing school through the national directory; an authorized reviewer must verify it before it becomes joinable.</p>
+        <p class="fine">No verified school communities are available to join yet. You can still search the directory and submit a school suggestion.</p>
+      </section>
       <div class="columns">
-        <aside class="panel sidebar"><h2>Your school</h2><p class="muted">Choose your school and request to join its community.</p><label>School<select id="school-select"><option value="">Loading schools…</option></select></label><button id="join-school" class="primary">Request membership</button><a id="browse-directory-link" class="small-btn" href="#national-school-directory">Browse national school directory</a><p id="membership-status" class="notice"></p><div class="privacy-note">Your request stays private. A pending request does not unlock school posts.</div></aside>
+        <aside class="panel sidebar"><h2>Your school</h2><p class="muted">Choose a verified school community. If yours is not listed, use the directory above to suggest it for verification.</p><label>School<select id="school-select"><option value="">Loading schools…</option></select></label><button id="join-school" class="primary">Request membership</button><a id="browse-directory-link" class="small-btn" href="#national-school-directory">Browse national school directory</a><p id="membership-status" class="notice"></p><div class="privacy-note">Your request stays private. A pending request does not unlock school posts.</div></aside>
         <section class="feed">
           <div id="composer" class="panel hidden"><h2>Share with your school</h2><form id="post-form"><label>Post<textarea id="post-body" rows="3" maxlength="2000" placeholder="Share a study tip or school update…" required></textarea></label><button class="primary">Publish post</button></form><p class="fine">Keep posts respectful. Do not share phone numbers, home addresses, passwords or private photos.</p></div>
           <div class="panel"><h2 id="feed-title">School community</h2><div id="feed-list"><p class="muted">Choose a school to see its community status.</p></div></div>
