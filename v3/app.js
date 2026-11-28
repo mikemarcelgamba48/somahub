@@ -73,6 +73,7 @@ async function showApp() {
   $("welcome-title").textContent = "Welcome, " + (profile?.display_name || "student");
   await loadSchools();
   await loadDirectory();
+  await loadLearnerSchoolRequests();
   await loadMembership();
   await loadReviewerSchools();
   await loadPlatformAdminQueue();
@@ -135,7 +136,12 @@ function renderDirectory() {
     const status = document.createElement("span");
     status.className = "directory-status";
     status.textContent = "Directory entry · not yet verified";
-    item.append(name,meta,status);
+    const requestButton = document.createElement("button");
+    requestButton.type = "button";
+    requestButton.className = "small-btn";
+    requestButton.textContent = "Request this school";
+    requestButton.addEventListener("click", () => requestDirectorySchool(school));
+    item.append(name,meta,status,requestButton);
     list.append(item);
   }
   if (matches.length > 100) {
@@ -149,6 +155,92 @@ function renderDirectory() {
   $(id).addEventListener(id === "directory-search" ? "input" : "change", renderDirectory);
 });
 
+async function requestDirectorySchool(school) {
+  const confirmed = confirm("Send a private request asking SOMAHUB to verify and add " + school.name + " (" + school.county + ")? This will not create an active school or grant access yet.");
+  if (!confirmed) return;
+  const {error} = await supabase.from("learner_school_requests").insert({user_id:currentUser.id,directory_id:school.id});
+  if (error?.code === "23505") {
+    alert("You have already requested this school. Your request remains private.");
+  } else if (error) {
+    alert(safeMessage(error.message));
+  } else {
+    alert("School suggestion submitted. It will be checked before the school can become joinable.");
+    await loadLearnerSchoolRequests();
+  }
+}
+async function loadLearnerSchoolRequests() {
+  const {data,error} = await supabase.from("learner_school_requests")
+    .select("id,status,created_at,directory_id,school_directory(name,county)")
+    .eq("user_id",currentUser.id).order("created_at",{ascending:false}).limit(20);
+  if (error) return;
+  const panel = document.getElementById("learner-school-request-status");
+  if (panel) {
+    panel.replaceChildren();
+    if (!data?.length) panel.textContent = "You have not requested any schools yet.";
+    for (const request of data || []) {
+      const p = document.createElement("p");
+      p.className = "fine";
+      p.textContent = (request.school_directory?.name || "School") + " — " + (request.school_directory?.county || "") + " · " + request.status;
+      panel.append(p);
+    }
+  }
+  await loadLearnerSchoolRequestQueue();
+}
+async function loadLearnerSchoolRequestQueue() {
+  const queue = document.getElementById("learner-school-request-queue");
+  if (!queue) return;
+  const {data,error} = await supabase.from("learner_school_requests")
+    .select("id,user_id,status,created_at,directory_id,school_directory(name,county,level)")
+    .eq("status","pending").order("created_at",{ascending:true}).limit(50);
+  queue.replaceChildren();
+  if (error) { queue.textContent = "Unable to load learner school requests."; return; }
+  if (!data?.length) { queue.textContent = "No pending learner school requests."; return; }
+  for (const request of data) {
+    const item = document.createElement("article");
+    item.className = "queue-item";
+    const title = document.createElement("div");
+    title.className = "queue-title";
+    title.textContent = (request.school_directory?.name || "School") + " — " + (request.school_directory?.county || "");
+    const meta = document.createElement("div");
+    meta.className = "queue-meta";
+    meta.textContent = (request.school_directory?.level || "") + " · Requested " + new Date(request.created_at).toLocaleString();
+    const actions = document.createElement("div");
+    actions.className = "queue-actions";
+    actions.append(makeButton("Approve & add verified school","small-btn approve",() => approveLearnerSchoolRequest(request)));
+    actions.append(makeButton("Reject","small-btn reject",() => decideLearnerSchoolRequest(request,"rejected")));
+    item.append(title,meta,actions);
+    queue.append(item);
+  }
+}
+async function approveLearnerSchoolRequest(request) {
+  const note = prompt("Only continue after independently verifying the school and its county using reliable official sources. Enter a short verification note:");
+  if (note === null || !note.trim()) return;
+  const school = request.school_directory;
+  const {data:created,error} = await supabase.from("schools")
+    .insert({name:school.name,county:school.county,is_active:true})
+    .select("id").single();
+  if (error) { alert(safeMessage(error.message)); return; }
+  const {error:updateError} = await supabase.from("learner_school_requests")
+    .update({status:"approved",reviewed_at:new Date().toISOString(),reviewed_by:currentUser.id,review_note:note.trim().slice(0,500)})
+    .eq("id",request.id).eq("status","pending");
+  if (updateError) {
+    await supabase.from("schools").delete().eq("id",created.id);
+    alert(safeMessage(updateError.message));
+    return;
+  }
+  alert("Verified school added to the joinable school list.");
+  await loadLearnerSchoolRequestQueue();
+  await loadSchools();
+}
+async function decideLearnerSchoolRequest(request,status) {
+  const note = prompt("Optional review note (max 500 characters):");
+  if (note === null) return;
+  const {error} = await supabase.from("learner_school_requests")
+    .update({status,reviewed_at:new Date().toISOString(),reviewed_by:currentUser.id,review_note:note.slice(0,500)})
+    .eq("id",request.id).eq("status","pending");
+  if (error) alert(safeMessage(error.message));
+  await loadLearnerSchoolRequestQueue();
+}
 async function loadSchools() {
   const select = $("school-select");
   select.innerHTML = '<option value="">Choose your school</option>';
@@ -469,6 +561,7 @@ async function loadPlatformAdminQueue() {
   const {data:admin,error:adminError} = await supabase.from("platform_admins").select("user_id").eq("user_id",currentUser.id).maybeSingle();
   if (adminError || !admin) { panel.classList.add("hidden"); return; }
   panel.classList.remove("hidden");
+  await loadLearnerSchoolRequestQueue();
   const queue = $("school-application-queue");
   const {data:apps,error} = await supabase.from("school_applications")
     .select("id,applicant_id,school_name,county,official_website,institutional_email,representative_role,submitted_at")
