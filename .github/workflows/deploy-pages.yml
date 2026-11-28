@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - main
+      - v3-supabase
   workflow_dispatch:
 
 permissions:
