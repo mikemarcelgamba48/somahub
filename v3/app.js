@@ -158,15 +158,6 @@ function renderDirectory() {
     control.addEventListener("change", renderDirectory);
   }
 });
-const findMarandaButton = $("find-maranda");
-if (findMarandaButton) findMarandaButton.addEventListener("click", () => {
-  $("directory-search").value = "Maranda High";
-  $("directory-county").value = "";
-  $("directory-level").value = "";
-  renderDirectory();
-  $("directory-results").scrollIntoView({behavior:"smooth",block:"start"});
-});
-
 async function requestDirectorySchool(school) {
   const confirmed = confirm("Send a private request asking SOMAHUB to verify and add " + school.name + " (" + school.county + ")? This will not create an active school or grant access yet.");
   if (!confirmed) return;
