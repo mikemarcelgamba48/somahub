@@ -74,79 +74,8 @@ async function showApp() {
   await loadSchools();
   await loadMembership();
   await loadReviewerSchools();
-  await loadSchoolApplications();
   await loadPlatformAdminQueue();
 }
-async function loadSchoolApplications() {
-  const statusBox = $("school-application-status");
-  statusBox.replaceChildren();
-  const {data,error} = await supabase.from("school_applications")
-    .select("id,school_name,county,status,submitted_at,reviewer_note")
-    .eq("applicant_id",currentUser.id)
-    .order("submitted_at",{ascending:false}).limit(5);
-  if (error) {
-    statusBox.textContent = "School application status is temporarily unavailable.";
-    return;
-  }
-  if (!data?.length) {
-    statusBox.textContent = "No school applications have been submitted from this account.";
-    return;
-  }
-  for (const item of data) {
-    const row = document.createElement("div");
-    row.className = "application-row";
-    const title = document.createElement("strong");
-    title.textContent = item.school_name + " — " + item.county;
-    const state = document.createElement("span");
-    state.className = "application-state " + item.status;
-    state.textContent = item.status.toUpperCase();
-    const date = document.createElement("small");
-    date.textContent = "Submitted " + new Date(item.submitted_at).toLocaleDateString();
-    row.append(title,state,date);
-    if (item.reviewer_note) {
-      const note = document.createElement("p");
-      note.className = "fine";
-      note.textContent = item.reviewer_note;
-      row.append(note);
-    }
-    statusBox.append(row);
-  }
-}
-$("school-application-form").addEventListener("submit",async event=>{
-  event.preventDefault();
-  const button=$("school-apply-submit");
-  const website=$("apply-website").value.trim();
-  if (!website.startsWith("https://")) {
-    $("school-apply-message").textContent="Enter the school's official website beginning with https://";
-    return;
-  }
-  if (!$("apply-attestation").checked) {
-    $("school-apply-message").textContent="Only an adult authorized by the school can submit this request.";
-    return;
-  }
-  button.disabled=true;
-  $("school-apply-message").textContent="Submitting for review…";
-  try {
-    const {error}=await supabase.from("school_applications").insert({
-      applicant_id:currentUser.id,
-      school_name:$("apply-school-name").value.trim(),
-      county:$("apply-county").value.trim(),
-      official_website:website,
-      institutional_email:$("apply-email").value.trim(),
-      representative_role:$("apply-role").value,
-      attested_authority:true
-    });
-    if (error?.code==="23505") throw new Error("This account already has a pending school application.");
-    if (error) throw error;
-    $("school-application-form").reset();
-    $("school-apply-message").textContent="Application received. It remains pending until the project owner independently verifies the school and representative.";
-    await loadSchoolApplications();
-  } catch(error) {
-    $("school-apply-message").textContent=safeMessage(error.message);
-  } finally {
-    button.disabled=false;
-  }
-});
 
 async function loadSchools() {
   const select = $("school-select");
