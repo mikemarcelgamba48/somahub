@@ -1,0 +1,55 @@
+name: Publish SOMAHUB and v3
+
+on:
+  push:
+    branches:
+      - main
+      - v3-supabase
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout the existing live site
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: site-source
+
+      - name: Checkout the v3 app
+        uses: actions/checkout@v4
+        with:
+          ref: v3-supabase
+          path: v3-source
+
+      - name: Assemble both sites without replacing the existing homepage
+        run: |
+          mkdir -p _site/v3
+          cp site-source/index.html site-source/app.js site-source/styles.css _site/
+          cp -a v3-source/v3/. _site/v3/
+          touch _site/.nojekyll
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload site artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
