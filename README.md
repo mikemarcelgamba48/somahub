@@ -25,3 +25,7 @@ A production platform for school-age users needs a secure backend, authenticatio
 
 ## v3 deployment
 The v3 Supabase-backed app is maintained on the `v3-supabase` branch and is published under `/v3/`. The GitHub Pages workflow runs from `main` and assembles the v3 branch into the published site. Commit changes to `main` to trigger deployment; then check the Actions tab for a successful Pages run.
+
+
+## v3 school directory update
+The v3 learner dashboard links directly to the national directory when no verified schools are available. Directory records are suggestions only; a school community becomes joinable only after independent verification.
