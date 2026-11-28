@@ -1,12 +1,11 @@
 name: Publish SOMAHUB and v3
 
-# GitHub Pages source is configured to use GitHub Actions.
-
+# Deploy from main so GitHub Pages environment restrictions do not reject
+# pushes from the separate v3-supabase development branch.
 on:
   push:
     branches:
       - main
-      - v3-supabase
   workflow_dispatch:
 
 permissions:
@@ -16,7 +15,7 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   deploy:
