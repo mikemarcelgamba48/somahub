@@ -33,3 +33,6 @@ The v3 learner dashboard links directly to the national directory when no verifi
 
 ## November 2026 dashboard update
 The v3 school directory is the general school finder. It no longer contains a Maranda-specific shortcut; learners can search by school name or county and suggest a directory entry for verification.
+
+
+Dashboard assets were versioned on 2026-11-28 to ensure browsers fetch the latest school-directory interface.
