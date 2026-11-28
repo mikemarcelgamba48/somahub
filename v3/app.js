@@ -380,12 +380,6 @@ $("signout").addEventListener("click",async()=>{
   $("auth-view").classList.remove("hidden");
   $("account-area").textContent="";
 });
-supabase.auth.onAuthStateChange((_event,session)=>{
-  if (session?.user && !currentUser) {
-    currentUser=session.user;
-    showApp().catch(e=>$("membership-status").textContent=safeMessage(e.message));
-  }
-});
 const {data:{session}} = await supabase.auth.getSession();
 if (session?.user) {
   currentUser=session.user;
