@@ -75,6 +75,7 @@ async function showApp() {
   await loadMembership();
   await loadReviewerSchools();
   await loadSchoolApplications();
+  await loadPlatformAdminQueue();
 }
 async function loadSchoolApplications() {
   const statusBox = $("school-application-status");
@@ -460,4 +461,62 @@ if (session?.user) {
 }
 function safeMessage(message="Something went wrong.") {
   return String(message).replace(/\s+/g," ").slice(0,220);
+}
+
+async function loadPlatformAdminQueue() {
+  const panel = $("platform-admin-panel");
+  const {data:admin,error:adminError} = await supabase.from("platform_admins").select("user_id").eq("user_id",currentUser.id).maybeSingle();
+  if (adminError || !admin) { panel.classList.add("hidden"); return; }
+  panel.classList.remove("hidden");
+  const queue = $("school-application-queue");
+  const {data:apps,error} = await supabase.from("school_applications")
+    .select("id,applicant_id,school_name,county,official_website,institutional_email,representative_role,submitted_at")
+    .eq("status","pending").order("submitted_at",{ascending:true}).limit(50);
+  queue.replaceChildren();
+  if (error) { queue.textContent="Unable to load school applications."; return; }
+  if (!apps?.length) { queue.innerHTML='<div class="empty">No pending school applications.</div>'; return; }
+  for (const app of apps) {
+    const item=document.createElement("article"); item.className="queue-item";
+    const title=document.createElement("div"); title.className="queue-title"; title.textContent=app.school_name+" — "+app.county;
+    const details=document.createElement("div"); details.className="report-details";
+    details.textContent="Website: "+app.official_website+" | Institutional email: "+app.institutional_email+" | Role: "+app.representative_role.replaceAll("_"," ")+" | Submitted: "+new Date(app.submitted_at).toLocaleString();
+    const applicant=document.createElement("div"); applicant.className="queue-meta"; applicant.textContent="Applicant account: "+app.applicant_id;
+    const actions=document.createElement("div"); actions.className="queue-actions";
+    actions.append(makeButton("Approve after external verification","small-btn approve",()=>approveSchoolApplication(app)));
+    actions.append(makeButton("Reject","small-btn reject",()=>rejectSchoolApplication(app)));
+    item.append(title,details,applicant,actions); queue.append(item);
+  }
+}
+async function approveSchoolApplication(app) {
+  const confirmation=prompt("Confirm you independently verified this school using its official public contact details and confirmed this adult representative's authority. Type VERIFIED to continue.");
+  if (confirmation!=="VERIFIED") return;
+  const {data:school,error:schoolError}=await supabase.from("schools")
+    .insert({name:app.school_name,county:app.county,is_active:true}).select("id").single();
+  if (schoolError) { alert(safeMessage(schoolError.message)); return; }
+  const {error:reviewerError}=await supabase.from("school_reviewers")
+    .insert({school_id:school.id,user_id:app.applicant_id,assigned_by:currentUser.id});
+  if (reviewerError) {
+    await supabase.from("schools").delete().eq("id",school.id);
+    alert("Reviewer assignment failed. The school record was not retained. "+safeMessage(reviewerError.message));
+    return;
+  }
+  const {error:updateError}=await supabase.from("school_applications").update({
+    status:"approved",school_id:school.id,reviewed_by:currentUser.id,
+    reviewed_at:new Date().toISOString(),reviewer_note:"School and adult representative independently verified."
+  }).eq("id",app.id).eq("status","pending");
+  if (updateError) {
+    alert("The school and reviewer were created, but application status did not update. Contact the platform owner to reconcile this record.");
+    return;
+  }
+  alert("School approved and adult reviewer assigned.");
+  await loadPlatformAdminQueue(); await loadSchools();
+}
+async function rejectSchoolApplication(app) {
+  const note=prompt("Reason for rejection (avoid sensitive personal information, max 500 characters):");
+  if (note===null) return;
+  const {error}=await supabase.from("school_applications").update({
+    status:"rejected",reviewed_by:currentUser.id,reviewed_at:new Date().toISOString(),reviewer_note:note.slice(0,500)
+  }).eq("id",app.id).eq("status","pending");
+  if (error) alert(safeMessage(error.message));
+  await loadPlatformAdminQueue();
 }
