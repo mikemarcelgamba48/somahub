@@ -6,3 +6,5 @@
 .directory-item p{margin:7px 0}
 .directory-status{font-size:.78rem;color:#c3a8ff}
 @media(max-width:650px){.directory-filters{grid-template-columns:1fr}}
+
+.directory-data-note{border:1px solid rgba(190,160,255,.24);background:rgba(150,100,255,.07);border-radius:12px;padding:12px 14px;margin:12px 0 16px}.directory-data-note p{margin:6px 0 0;color:var(--muted,#aaa)}
