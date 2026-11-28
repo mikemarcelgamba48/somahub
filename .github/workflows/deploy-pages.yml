@@ -1,5 +1,7 @@
 name: Publish SOMAHUB and v3
 
+# GitHub Pages source is configured to use GitHub Actions.
+
 on:
   push:
     branches:
